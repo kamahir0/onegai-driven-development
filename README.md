@@ -1,8 +1,8 @@
 # お願い駆動開発
 
-お願いは軽く、根幹は固く。
+お願いは軽く、要件は固く。
 
-仕様ではなく、人間のお願い（要件）を起点にして、AI と作る進め方のひな形。
+仕様ではなく、人間のお願いを起点にして、AI と作る進め方のひな形。
 人間は普段の言葉で頼み、仕様を起こして作るのは AI。なぜそうなっているかと、何で確かめたかを、後から追えるように残す。
 
 [PadChord](https://github.com/kamahir0/padchord) を作りながら決め、起きてしまった失敗を直したものである。
@@ -60,7 +60,7 @@ npm install
 | `docsPaths` | 文書とみなす場所。前に全部通ってからここしか変わっていなければ、コミットのときのテストを省く | `.md`、`openspec/`、`LICENSE` |
 | `spikePaths` | 試作の置き場所。前提を確かめ終わる前でも、ここだけはコミットできる | `spike/` |
 | `ignore` | 見ないフォルダの名前 | `node_modules`、`dist`、`.git` |
-| `core`、`manualChecks` | 根幹と、手動で確かめる項目のファイル | `CORE.md`、`docs/manual-check.md` |
+| `core`、`manualChecks` | 要件と、手動で確かめる項目のファイル | `CORE.md`、`docs/manual-check.md` |
 
 Rust の例:
 

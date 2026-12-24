@@ -33,12 +33,12 @@ test("空のフォルダに一式を置く", () => {
 
 test("新しくするとき、進め方だけを置き換えて知らせ、プロジェクトのものは残す", () => {
   install(root);
-  write("CORE.md", "# 自分の根幹\n");
+  write("CORE.md", "# 自分の要件\n");
   write("workflow.config.json", "{}\n");
   write("docs/workflow.md", "古い\n");
   commit();
   assert.deepEqual(install(root), { replaced: ["docs/workflow.md"], notes: [] });
-  assert.equal(read("CORE.md"), "# 自分の根幹\n");
+  assert.equal(read("CORE.md"), "# 自分の要件\n");
   assert.equal(read("workflow.config.json"), "{}\n");
   assert.notEqual(read("docs/workflow.md"), "古い\n");
 });
@@ -70,7 +70,7 @@ test("すでにある package.json と CLAUDE.md は残し、手で直すこと�
   assert.ok(scripts.verify);
 });
 
-test("すでに OpenSpec や根幹があれば、合わせるところを伝える", () => {
+test("すでに OpenSpec や要件があれば、合わせるところを伝える", () => {
   write("openspec/config.yaml", "schema: spec-driven\n");
   write("CORE.md", "# 方針\n");
   assert.match(install(root).notes.join("\n"), /CORE\.md はすでにある[^]*schema が onegai ではない/);
