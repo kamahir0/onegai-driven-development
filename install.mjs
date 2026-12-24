@@ -64,7 +64,7 @@ export function install(target) {
   if (unsaved) throw new Error(`置き換えるファイルに、コミットしていない変更がある:\n${unsaved}`);
   const { merged, notes } = mergePackage(at("package.json"));
   // 初めて入れるときに残したものは、中身が合っているかを人が見る。知らせるのは一度だけ。
-  const kept = ["CORE.md", "docs/manual-check.md", "workflow.config.json"].filter((path) => !isUpdate && differs(path));
+  const kept = ["REQUIREMENTS.md", "docs/manual-check.md", "workflow.config.json"].filter((path) => !isUpdate && differs(path));
   for (const path of kept) notes.push(`${path} はすでにあるので変えていない。書き方を合わせる: ${join(TEMPLATE, path)}`);
 
   for (const path of files) {

@@ -26,19 +26,19 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 test("空のフォルダに一式を置く", () => {
   assert.deepEqual(install(root), { replaced: [], notes: [] });
-  for (const path of ["CORE.md", "CLAUDE.md", "docs/workflow.md", "tools/workflow/check.mjs", ".githooks/pre-commit"]) {
+  for (const path of ["REQUIREMENTS.md", "CLAUDE.md", "docs/workflow.md", "tools/workflow/check.mjs", ".githooks/pre-commit"]) {
     assert.ok(existsSync(join(root, path)), path);
   }
 });
 
 test("新しくするとき、進め方だけを置き換えて知らせ、プロジェクトのものは残す", () => {
   install(root);
-  write("CORE.md", "# 自分の要件\n");
+  write("REQUIREMENTS.md", "# 自分の要件\n");
   write("workflow.config.json", "{}\n");
   write("docs/workflow.md", "古い\n");
   commit();
   assert.deepEqual(install(root), { replaced: ["docs/workflow.md"], notes: [] });
-  assert.equal(read("CORE.md"), "# 自分の要件\n");
+  assert.equal(read("REQUIREMENTS.md"), "# 自分の要件\n");
   assert.equal(read("workflow.config.json"), "{}\n");
   assert.notEqual(read("docs/workflow.md"), "古い\n");
 });
@@ -72,8 +72,8 @@ test("すでにある package.json と CLAUDE.md は残し、手で直すこと�
 
 test("すでに OpenSpec や要件があれば、合わせるところを伝える", () => {
   write("openspec/config.yaml", "schema: spec-driven\n");
-  write("CORE.md", "# 方針\n");
-  assert.match(install(root).notes.join("\n"), /CORE\.md はすでにある[^]*schema が onegai ではない/);
+  write("REQUIREMENTS.md", "# 方針\n");
+  assert.match(install(root).notes.join("\n"), /REQUIREMENTS\.md はすでにある[^]*schema が onegai ではない/);
   assert.equal(read("openspec/config.yaml"), "schema: spec-driven\n");
 });
 

@@ -26,7 +26,7 @@ npm install
 
 あとは AI に、作りたいものを普段の言葉で伝える。最初にすることは次の3つで、どれも AI に任せてよい。
 
-1. 会話から `CORE.md` の文面を起こし、人間の了承を得る
+1. 会話から `REQUIREMENTS.md` の文面を起こし、人間の了承を得る
 2. `workflow.config.json` を、使う言語に合わせる
 3. 外れたら作り直しになる前提を、小さな試作で確かめる
 
@@ -40,11 +40,11 @@ npm install
 | `tools/workflow/`、`.githooks/` | 決まりを守れているかの検査 | 置き換わる |
 | `openspec/schemas/onegai/` | 変更記録の形 | 置き換わる |
 | `package.json` | 上を動かすためのコマンド | 足りないものだけ足す |
-| `CLAUDE.md`、`CORE.md`、`.gitignore`、`docs/manual-check.md`、`workflow.config.json`、`openspec/config.yaml` | プロジェクトのもの | 変わらない |
+| `CLAUDE.md`、`REQUIREMENTS.md`、`.gitignore`、`docs/manual-check.md`、`workflow.config.json`、`openspec/config.yaml` | プロジェクトのもの | 変わらない |
 
 新しくするときも、同じ `node install.mjs <フォルダ>` を実行する。置き換えたファイルを表示する。
 「置き換わる」ものにコミットしていない変更があれば、何も書かずに止まる。
-初めて入れるときは、同じ名前の別のファイルがあれば止まる。`CLAUDE.md` や `CORE.md` などがすでにあれば、変えずに、合わせるところを表示する。
+初めて入れるときは、同じ名前の別のファイルがあれば止まる。`CLAUDE.md` や `REQUIREMENTS.md` などがすでにあれば、変えずに、合わせるところを表示する。
 
 ## `workflow.config.json`
 
@@ -60,7 +60,7 @@ npm install
 | `docsPaths` | 文書とみなす場所。前に全部通ってからここしか変わっていなければ、コミットのときのテストを省く | `.md`、`openspec/`、`LICENSE` |
 | `spikePaths` | 試作の置き場所。前提を確かめ終わる前でも、ここだけはコミットできる | `spike/` |
 | `ignore` | 見ないフォルダの名前 | `node_modules`、`dist`、`.git` |
-| `core`、`manualChecks` | 要件と、手動で確かめる項目のファイル | `CORE.md`、`docs/manual-check.md` |
+| `requirements`、`manualChecks` | 要件と、手動で確かめる項目のファイル | `REQUIREMENTS.md`、`docs/manual-check.md` |
 
 Rust の例:
 
