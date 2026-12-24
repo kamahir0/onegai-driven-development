@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "template");
 /** 進め方そのもの。いつもこちらの内容に置き換える。ほかのファイルは、なければ置くだけで、以後はプロジェクトのもの。 */
-const MANAGED = ["docs/workflow.md", "tools/workflow/", ".githooks/", "openspec/schemas/intent-first/"];
+const MANAGED = ["docs/workflow.md", "tools/workflow/", ".githooks/", "openspec/schemas/onegai/"];
 
 const files = readdirSync(TEMPLATE, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
@@ -77,8 +77,8 @@ export function install(target) {
   if (!readFileSync(at("CLAUDE.md"), "utf8").includes("docs/workflow.md")) {
     notes.unshift(`CLAUDE.md に進め方への案内がない。この内容を足す: ${join(TEMPLATE, "CLAUDE.md")}`);
   }
-  if (!/^schema:\s*intent-first\s*$/m.test(readFileSync(at("openspec/config.yaml"), "utf8"))) {
-    notes.push("openspec/config.yaml の schema が intent-first ではない。「schema: intent-first」にする");
+  if (!/^schema:\s*onegai\s*$/m.test(readFileSync(at("openspec/config.yaml"), "utf8"))) {
+    notes.push("openspec/config.yaml の schema が onegai ではない。「schema: onegai」にする");
   }
   const ignored = readFileSync(join(TEMPLATE, ".gitignore"), "utf8").split("\n").filter(Boolean);
   const theirs = readFileSync(at(".gitignore"), "utf8").split("\n");

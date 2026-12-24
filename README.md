@@ -1,7 +1,9 @@
-# intent-first
+# お願い駆動開発
 
-AI に仕様から任せて作るときの、進め方のひな形。
-決めるのは人間、仕様を起こして作るのは AI。なぜそうなっているかと、何で確かめたかを、後から追えるように残す。
+お願いは軽く、根幹は固く。
+
+仕様ではなく、人間のお願い（要件）を起点にして、AI と作る進め方のひな形。
+人間は普段の言葉で頼み、仕様を起こして作るのは AI。なぜそうなっているかと、何で確かめたかを、後から追えるように残す。
 
 [PadChord](https://github.com/kamahir0/padchord) を作りながら決め、起きてしまった失敗を直したものである。
 
@@ -18,7 +20,7 @@ Node.js 22.20 以降と git が要る。Mac か Linux で使う。
 
 ```bash
 mkdir my-app && cd my-app && git init
-node ~/workspace/intent-first/install.mjs .
+node ~/workspace/onegai/install.mjs .
 npm install
 ```
 
@@ -36,7 +38,7 @@ npm install
 |---|---|---|
 | `docs/workflow.md` | 進め方の本文 | 置き換わる |
 | `tools/workflow/`、`.githooks/` | 決まりを守れているかの検査 | 置き換わる |
-| `openspec/schemas/intent-first/` | 変更記録の形 | 置き換わる |
+| `openspec/schemas/onegai/` | 変更記録の形 | 置き換わる |
 | `package.json` | 上を動かすためのコマンド | 足りないものだけ足す |
 | `CLAUDE.md`、`CORE.md`、`.gitignore`、`docs/manual-check.md`、`workflow.config.json`、`openspec/config.yaml` | プロジェクトのもの | 変わらない |
 

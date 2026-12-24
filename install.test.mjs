@@ -73,7 +73,7 @@ test("すでにある package.json と CLAUDE.md は残し、手で直すこと�
 test("すでに OpenSpec や根幹があれば、合わせるところを伝える", () => {
   write("openspec/config.yaml", "schema: spec-driven\n");
   write("CORE.md", "# 方針\n");
-  assert.match(install(root).notes.join("\n"), /CORE\.md はすでにある[^]*schema が intent-first ではない/);
+  assert.match(install(root).notes.join("\n"), /CORE\.md はすでにある[^]*schema が onegai ではない/);
   assert.equal(read("openspec/config.yaml"), "schema: spec-driven\n");
 });
 
