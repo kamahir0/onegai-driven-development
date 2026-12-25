@@ -8,6 +8,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "template");
 /** 進め方そのもの。いつもこちらの内容に置き換える。ほかのファイルは、なければ置くだけで、以後はプロジェクトのもの。 */
 const MANAGED = ["docs/workflow.md", "tools/workflow/", ".githooks/", "openspec/schemas/onegai/"];
+/** 前の版のひな形が package.json に入れた内容。そのまま残っていれば、今の内容に置き換える。 */
+const FORMER = {
+  "scripts.prepare": ["git config core.hooksPath .githooks"],
+  "scripts.openspec": ["OPENSPEC_TELEMETRY=0 openspec"],
+};
 
 const files = readdirSync(TEMPLATE, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
@@ -31,20 +36,24 @@ function git(target, ...args) {
   }
 }
 
-/** package.json に足した内容と、すでに別の内容があって手で直すこと。 */
+/** package.json に足した内容、前の版から置き換えた項目、すでに別の内容があって手で直すこと。 */
 function mergePackage(path) {
   const ours = readJson(join(TEMPLATE, "package.json"));
-  if (!existsSync(path)) return { merged: ours, notes: [] };
+  if (!existsSync(path)) return { merged: ours, renewed: [], notes: [] };
   const merged = readJson(path);
+  const renewed = [];
   const notes = [];
   for (const group of ["scripts", "devDependencies"]) {
     for (const [name, value] of Object.entries(ours[group])) {
       const current = merged[group]?.[name];
       if (current === undefined) merged[group] = { ...merged[group], [name]: value };
-      else if (current !== value) notes.push(`package.json の ${group}.${name} は「${current}」のまま。必要な内容: ${value}`);
+      else if (FORMER[`${group}.${name}`]?.includes(current)) {
+        merged[group][name] = value;
+        renewed.push(`package.json の ${group}.${name}`);
+      } else if (current !== value) notes.push(`package.json の ${group}.${name} は「${current}」のまま。必要な内容: ${value}`);
     }
   }
-  return { merged, notes };
+  return { merged, renewed, notes };
 }
 
 /**
@@ -62,7 +71,7 @@ export function install(target) {
   if (!isUpdate && replaced.length > 0) throw new Error(`同じ名前の別のファイルがある:\n${replaced.join("\n")}`);
   const unsaved = replaced.length > 0 && git(target, "status", "--porcelain", "--untracked-files=all", "--ignored", "--", ...replaced);
   if (unsaved) throw new Error(`置き換えるファイルに、コミットしていない変更がある:\n${unsaved}`);
-  const { merged, notes } = mergePackage(at("package.json"));
+  const { merged, renewed, notes } = mergePackage(at("package.json"));
   // 初めて入れるときに残したものは、中身が合っているかを人が見る。知らせるのは一度だけ。
   const kept = ["REQUIREMENTS.md", "docs/manual-check.md", "workflow.config.json"].filter((path) => !isUpdate && differs(path));
   for (const path of kept) notes.push(`${path} はすでにあるので変えていない。書き方を合わせる: ${join(TEMPLATE, path)}`);
@@ -85,7 +94,7 @@ export function install(target) {
   if (!theirs.some((line) => /^\/?node_modules\/?$/.test(line.trim()))) {
     notes.push(`.gitignore に node_modules/ がない。ひな形の内容: ${ignored.join(" ")}`);
   }
-  return { replaced, notes };
+  return { replaced: [...replaced, ...renewed], notes };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {

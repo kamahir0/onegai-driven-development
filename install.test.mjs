@@ -70,6 +70,30 @@ test("すでにある package.json と CLAUDE.md は残し、手で直すこと�
   assert.ok(scripts.verify);
 });
 
+test("前の版のひな形が入れたコマンドは、今のものに置き換えて知らせる", () => {
+  install(root);
+  const ours = JSON.parse(read("package.json"));
+  const former = { prepare: "git config core.hooksPath .githooks", openspec: "OPENSPEC_TELEMETRY=0 openspec" };
+  write("package.json", JSON.stringify({ ...ours, scripts: { ...ours.scripts, ...former } }));
+  commit();
+  assert.deepEqual(install(root), { replaced: ["package.json の scripts.prepare", "package.json の scripts.openspec"], notes: [] });
+  assert.deepEqual(JSON.parse(read("package.json")), ours);
+  // プロジェクトが自分で書いたものは、置き換えない。
+  write("package.json", JSON.stringify({ ...ours, scripts: { ...ours.scripts, prepare: "node scripts/install-hooks.mjs" } }));
+  commit();
+  const { replaced, notes } = install(root);
+  assert.deepEqual(replaced, []);
+  assert.match(notes.join("\n"), /scripts\.prepare は「node scripts\/install-hooks\.mjs」のまま。必要な内容: node tools\/workflow\/hooks\.mjs/);
+});
+
+test("ひな形のコマンドは、Windows のシェルでも読める書き方にする", () => {
+  install(root);
+  for (const [name, command] of Object.entries(JSON.parse(read("package.json")).scripts)) {
+    // 「名前=値 コマンド」と引用符「'」は、cmd.exe では別の意味になる。
+    assert.doesNotMatch(command, /^\w+=|'/, name);
+  }
+});
+
 test("すでに OpenSpec や要件があれば、合わせるところを伝える", () => {
   write("openspec/config.yaml", "schema: spec-driven\n");
   write("REQUIREMENTS.md", "# 方針\n");
