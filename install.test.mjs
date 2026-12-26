@@ -103,6 +103,17 @@ test("すでに OpenSpec や要件があれば、合わせるところを伝え�
   assert.equal(read("openspec/config.yaml"), "schema: spec-driven\n");
 });
 
+test("すでに動いている git のフックがあれば、動かなくなる前に伝える", () => {
+  const text = () => install(root).notes.join("\n");
+  assert.doesNotMatch(text(), /git のフック/, "見本だけなら伝えない");
+  write(".git/hooks/pre-push", "#!/bin/sh\n");
+  assert.match(text(), /すでに git のフックがある（[^）]*hooks）/);
+  git("config", "core.hooksPath", ".husky/_");
+  assert.match(text(), /すでに git のフックがある（\.husky\/_）/);
+  git("config", "core.hooksPath", ".githooks");
+  assert.doesNotMatch(text(), /git のフック/, "切り替わった後は伝えない");
+});
+
 test("リンク越しに呼んでも動く", () => {
   const link = join(root, "link.mjs");
   symlinkSync(join(SKILL, "install.mjs"), link);

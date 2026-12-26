@@ -40,6 +40,14 @@ function git(target, ...args) {
   }
 }
 
+/** すでに動いている git のフックの場所。npm install で .githooks に切り替わると、知らせなしに動かなくなる。 */
+function otherHooks(target) {
+  const configured = git(target, "config", "core.hooksPath");
+  if (configured) return configured === ".githooks" ? undefined : configured;
+  const dir = resolve(target, git(target, "rev-parse", "--git-path", "hooks"));
+  return existsSync(dir) && readdirSync(dir).some((name) => !name.endsWith(".sample")) ? dir : undefined;
+}
+
 /** package.json に足した内容、前の版から置き換えた項目、すでに別の内容があって手で直すこと。 */
 function mergePackage(path) {
   const ours = readJson(join(TEMPLATE, "package.json"));
@@ -78,6 +86,8 @@ export function install(target) {
   const { merged, renewed, notes } = mergePackage(at("package.json"));
   // 初めて入れるときに残したものは、中身が合っているかを人が見る。知らせるのは一度だけ。
   const kept = ["REQUIREMENTS.md", "docs/manual-check.md", "workflow.config.json"].filter((path) => !isUpdate && differs(path));
+  const hooks = otherHooks(target);
+  if (hooks) notes.push(`すでに git のフックがある（${hooks}）。npm install をすると動かなくなるので、先に .githooks/ のフックからも呼ぶようにする`);
   for (const path of kept) notes.push(`${path} はすでにあるので変えていない。書き方を合わせる: ${join(TEMPLATE, path)}`);
 
   for (const path of files) {
