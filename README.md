@@ -13,22 +13,37 @@
 - 後から「なぜこうなっているか」が分からなくなると困るもの
 
 使い捨ての小さなツールには重すぎる。複数人での開発は、まだ試していない。
-すでにある大きなコードには、一度入れた（Tauri と Rust と TypeScript の OSS）。そのときに分かったことは、下の「知っておくこと」に書いた。
+すでにある大きなコードには、一度入れた（[masterdata](https://github.com/kamahir0/masterdata)、Tauri と Rust と TypeScript）。Unity では [NavTree](https://github.com/kamahir0/navtree) で使っている。
 
 ## 使い方
 
 Node.js 22.20 以降と git が要る。Mac か Linux で使う。Windows については、下の「知っておくこと」を読む。
+このリポジトリを clone する必要はない。始め方は2つある。
+
+### AI のスキルを使う
+
+[`skills/onegai-driven-development`](skills/onegai-driven-development) を、使っている AI のスキルとして入れておく。ひな形も一緒に入る。
+[Microsoft APM](https://github.com/microsoft/apm) なら、次のコマンドで入る。
+
+```bash
+apm install -g kamahir0/onegai-driven-development/skills/onegai-driven-development
+```
+
+あとは AI に「お願い駆動開発で始めて」と言う。すでにあるコードなら「このプロジェクトをお願い駆動開発にして」と言う。
+ひな形を入れ、使う言語に検査を合わせ、会話から要件の文面を起こすところまで AI が進める。
+
+### コマンドで入れる
 
 ```bash
 mkdir my-app && cd my-app && git init
-node ~/workspace/onegai/install.mjs .
+npx github:kamahir0/onegai-driven-development .
 npm install
 ```
 
 あとは AI に、作りたいものを普段の言葉で伝える。最初にすることは次の3つで、どれも AI に任せてよい。
 
 1. 会話から `REQUIREMENTS.md` の文面を起こし、人間の了承を得る
-2. `workflow.config.json` を、使う言語に合わせる
+2. `workflow.config.json` を、使う言語に合わせる（[書き方と例](skills/onegai-driven-development/references/config.md)）
 3. 外れたら作り直しになる前提を、小さな試作で確かめる
 
 人間がするのは、要件を決めること、了承すること、実物で確かめることだけである。
@@ -43,51 +58,9 @@ npm install
 | `package.json` | 上を動かすためのコマンド | 足りないものだけ足す。前の版のひな形が入れたままのコマンドは置き換える |
 | `CLAUDE.md`、`REQUIREMENTS.md`、`.gitignore`、`docs/manual-check.md`、`workflow.config.json`、`openspec/config.yaml` | プロジェクトのもの | 変わらない |
 
-新しくするときも、同じ `node install.mjs <フォルダ>` を実行する。置き換えたファイルを表示する。
+新しくするときは、AI に「ワークフローを新しくして」と言うか、同じ `npx` のコマンドを実行する。置き換えたファイルを表示する。
 「置き換わる」ものにコミットしていない変更があれば、何も書かずに止まる。
 初めて入れるときは、同じ名前の別のファイルがあれば止まる。`CLAUDE.md` や `REQUIREMENTS.md` などがすでにあれば、変えずに、合わせるところを表示する。
-
-## `workflow.config.json`
-
-最初は、`node --test` で動く JavaScript のテストを想定した内容になっている。ほかの言語なら、下の Rust の例のように書き換える。
-
-| 項目 | 意味 | 書かなければ |
-|---|---|---|
-| `sourceExtensions` | コードとみなす拡張子。`経緯:` のコメントを探す | 必須 |
-| `testPaths`、`testNamePatterns` | テストの場所と、テストの名前の書き方。`{name}` に名前が入る | 必須 |
-| `inSourceTestPatterns` | テストをソースの中に書く言語で、テストが始まる行の書き方。その行からファイルの終わりまでを、テストとして扱う | なし |
-| `verify` | コミット前に動かす検査。上から順に動く。配列でまとめたものは同時に動く | なし |
-| `breakTests` | テストの場所（`tests`）ごとの、1つだけ動かす方法（`run`）と、落ちたときの表示（`failed`）。`{test}` に名前が入る。名前の中の `.` や `(` は、その文字そのものに合うように、前に `\` を付けて入れる | なし |
-| `breakLinks` | 壊して試す写しから、そのまま使うフォルダ。ビルド結果の置き場所は入れない。壊したものが本物に混ざる | なし |
-| `docsPaths` | 文書とみなす場所。前に全部通ってからここしか変わっていなければ、コミットのときのテストを省く | `.md`、`openspec/`、`LICENSE` |
-| `spikePaths` | 試作の置き場所。前提を確かめ終わる前でも、ここだけはコミットできる | `spike/` |
-| `ignore` | 見ないフォルダの名前 | `node_modules`、`dist`、`.git` |
-| `requirements`、`manualChecks` | 要件と、手動で確かめる項目のファイル | `REQUIREMENTS.md`、`docs/manual-check.md` |
-
-Rust の例:
-
-```json
-{
-  "sourceExtensions": [".rs", ".toml"],
-  "testPaths": ["(^|/)tests/"],
-  "testNamePatterns": ["\\bfn {name}\\s*\\("],
-  "inSourceTestPatterns": ["^mod tests\\s*\\{"],
-  "ignore": ["node_modules", "target", ".git"],
-  "breakTests": [
-    { "tests": "(^|/)tests/", "run": "cargo test {test}", "failed": "^test {test} \\.\\.\\. FAILED" },
-    { "tests": "(^|/)src/", "run": "cargo test {test}", "failed": "^test (\\S+::)?{test} \\.\\.\\. FAILED" }
-  ],
-  "verify": [["npm run --silent test:workflow", "cargo test -q --workspace"]]
-}
-```
-
-`inSourceTestPatterns` を書くと、Rust の `#[cfg(test)] mod tests { … }` のようにソースの中に書いたテストも、仕様の「検証:」や `経緯:` から名指しできる。
-テストとして扱うのは、書き方に合う最初の行（すぐ上の `#[cfg(test)]` などの印と空行を含む）から、ファイルの終わりまで。
-別のファイルにあるテストを取り込むだけの行（`mod tests;`）には合わない書き方にする。合うと、その行より後ろのソースがすべてテストとして扱われる。
-その範囲の行を消す・変えるコミットにだけ `Change:` が要り、それより前の行を変えるコミットには要らない。
-書かなければ、ソースの中のテストは名指しできず、消しても `Change:` を求められない。
-
-検査を足したら、一度わざと落として、`npm run verify` が止まるのを見ておく。テストが1件も動かないまま通る設定は、見ただけでは分からない。
 
 ## 知っておくこと
 
@@ -154,4 +127,14 @@ Windows で試すなら、`git config core.hooksPath .githooks` を自分で実�
 
 ## このひな形を直すとき
 
-`template/` を直し、`node --test` を通す。使っているプロジェクトには、`install.mjs` で入れ直す。
+`skills/onegai-driven-development/template/` を直し、`npm test` を通す。使っているプロジェクトには、次のコマンドで入れ直す。
+
+```bash
+node skills/onegai-driven-development/install.mjs <プロジェクトのフォルダ>
+```
+
+決まりは `template/docs/workflow.md` に書く。`SKILL.md` には、入れる手順だけを書く。スキルのない場所で開発する AI や人にも、決まりが届くようにするため。
+
+## ライセンス
+
+[MIT](LICENSE)

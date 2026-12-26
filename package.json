@@ -1,0 +1,19 @@
+{
+  "name": "onegai-driven-development",
+  "version": "1.0.0",
+  "description": "お願い駆動開発: 人間のお願いを起点にして AI と作る進め方を、プロジェクトに入れる",
+  "private": true,
+  "license": "MIT",
+  "repository": "github:kamahir0/onegai-driven-development",
+  "type": "module",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "bin": "skills/onegai-driven-development/install.mjs",
+  "files": [
+    "skills"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}

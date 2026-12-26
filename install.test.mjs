@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { accessSync, chmodSync, constants, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { install } from "./install.mjs";
+import { install } from "./skills/onegai-driven-development/install.mjs";
 
+const SKILL = join(import.meta.dirname, "skills/onegai-driven-development");
 let root;
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
 const git = (...args) => execFileSync("git", args, { cwd: root, env, stdio: "pipe" });
@@ -26,9 +27,10 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 test("空のフォルダに一式を置く", () => {
   assert.deepEqual(install(root), { replaced: [], notes: [] });
-  for (const path of ["REQUIREMENTS.md", "CLAUDE.md", "docs/workflow.md", "tools/workflow/check.mjs", ".githooks/pre-commit"]) {
+  for (const path of ["REQUIREMENTS.md", "CLAUDE.md", "docs/workflow.md", "tools/workflow/check.mjs", ".githooks/pre-commit", ".gitignore"]) {
     assert.ok(existsSync(join(root, path)), path);
   }
+  assert.ok(!existsSync(join(root, "gitignore")), "ひな形の中だけの名前");
 });
 
 test("新しくするとき、進め方だけを置き換えて知らせ、プロジェクトのものは残す", () => {
@@ -103,7 +105,7 @@ test("すでに OpenSpec や要件があれば、合わせるところを伝え�
 
 test("リンク越しに呼んでも動く", () => {
   const link = join(root, "link.mjs");
-  symlinkSync(join(import.meta.dirname, "install.mjs"), link);
+  symlinkSync(join(SKILL, "install.mjs"), link);
   assert.match(execFileSync("node", [link, root], { encoding: "utf8" }), /に入れた/);
   assert.ok(existsSync(join(root, "docs/workflow.md")));
 });
@@ -124,4 +126,24 @@ test("リポジトリの途中のフォルダには入れない", () => {
   mkdirSync(join(root, "sub"));
   assert.throws(() => install(join(root, "sub")), /一番上のフォルダ/);
   assert.deepEqual(readdirSync(join(root, "sub")), []);
+});
+
+test("配られる途中で実行の印が落ちても、フックが動くようにする", () => {
+  const copied = join(root, "copied");
+  cpSync(SKILL, copied, { recursive: true });
+  for (const name of ["pre-commit", "commit-msg"]) chmodSync(join(copied, "template/.githooks", name), 0o644);
+  const target = join(root, "app");
+  mkdirSync(target);
+  execFileSync("git", ["init", "-q"], { cwd: target, env });
+  execFileSync("node", [join(copied, "install.mjs"), target], { stdio: "pipe" });
+  for (const name of ["pre-commit", "commit-msg"]) accessSync(join(target, ".githooks", name), constants.X_OK);
+});
+
+test("npm で配っても、ひな形のファイルが欠けない", () => {
+  const packed = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json"], { cwd: import.meta.dirname, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
+  const paths = packed[0].files.map(({ path }) => path);
+  const template = readdirSync(SKILL, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name).slice(import.meta.dirname.length + 1));
+  assert.deepEqual(template.filter((path) => !paths.includes(path)), []);
 });

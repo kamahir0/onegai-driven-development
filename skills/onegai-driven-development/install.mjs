@@ -1,7 +1,8 @@
+#!/usr/bin/env node
 // 進め方をプロジェクトに入れる、または新しくする。
 //   node install.mjs <プロジェクトのフォルダ>
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -14,9 +15,12 @@ const FORMER = {
   "scripts.openspec": ["OPENSPEC_TELEMETRY=0 openspec"],
 };
 
+// npm は .gitignore という名前のファイルを配らない（npx で動かすと消える）ので、ひな形では gitignore という名前で持つ。
+const source = (path) => join(TEMPLATE, path === ".gitignore" ? "gitignore" : path);
 const files = readdirSync(TEMPLATE, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
-  .map((entry) => relative(TEMPLATE, join(entry.parentPath, entry.name)));
+  .map((entry) => relative(TEMPLATE, join(entry.parentPath, entry.name)))
+  .map((path) => (path === "gitignore" ? ".gitignore" : path));
 const isManaged = (path) => MANAGED.some((prefix) => path === prefix || (prefix.endsWith("/") && path.startsWith(prefix)));
 const readJson = (path) => {
   try {
@@ -66,7 +70,7 @@ export function install(target) {
   }
   const at = (path) => join(target, path);
   const isUpdate = existsSync(at("tools/workflow/check.mjs"));
-  const differs = (path) => existsSync(at(path)) && !readFileSync(join(TEMPLATE, path)).equals(readFileSync(at(path)));
+  const differs = (path) => existsSync(at(path)) && !readFileSync(source(path)).equals(readFileSync(at(path)));
   const replaced = files.filter((path) => isManaged(path) && differs(path));
   if (!isUpdate && replaced.length > 0) throw new Error(`同じ名前の別のファイルがある:\n${replaced.join("\n")}`);
   const unsaved = replaced.length > 0 && git(target, "status", "--porcelain", "--untracked-files=all", "--ignored", "--", ...replaced);
@@ -79,7 +83,9 @@ export function install(target) {
   for (const path of files) {
     if (path === "package.json" || (!isManaged(path) && existsSync(at(path)))) continue;
     mkdirSync(dirname(at(path)), { recursive: true });
-    cpSync(join(TEMPLATE, path), at(path));
+    cpSync(source(path), at(path));
+    // 配られる途中で実行の印が落ちていると、git はフックを黙って飛ばす。
+    if (path.startsWith(".githooks/")) chmodSync(at(path), 0o755);
   }
   writeFileSync(at("package.json"), `${JSON.stringify(merged, null, 2)}\n`);
 
@@ -89,7 +95,7 @@ export function install(target) {
   if (!/^schema:\s*onegai\s*$/m.test(readFileSync(at("openspec/config.yaml"), "utf8"))) {
     notes.push("openspec/config.yaml の schema が onegai ではない。「schema: onegai」にする");
   }
-  const ignored = readFileSync(join(TEMPLATE, ".gitignore"), "utf8").split("\n").filter(Boolean);
+  const ignored = readFileSync(source(".gitignore"), "utf8").split("\n").filter(Boolean);
   const theirs = readFileSync(at(".gitignore"), "utf8").split("\n");
   if (!theirs.some((line) => /^\/?node_modules\/?$/.test(line.trim()))) {
     notes.push(`.gitignore に node_modules/ がない。ひな形の内容: ${ignored.join(" ")}`);
