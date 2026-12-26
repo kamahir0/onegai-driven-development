@@ -87,7 +87,7 @@ export function install(target) {
   // 初めて入れるときに残したものは、中身が合っているかを人が見る。知らせるのは一度だけ。
   const kept = ["REQUIREMENTS.md", "docs/manual-check.md", "workflow.config.json"].filter((path) => !isUpdate && differs(path));
   const hooks = otherHooks(target);
-  if (hooks) notes.push(`すでに git のフックがある（${hooks}）。npm install をすると動かなくなるので、先に .githooks/ のフックからも呼ぶようにする`);
+  if (hooks) notes.push(`すでに git のフックがある（${hooks}）。npm install をすると動かなくなるので、先に移す。pre-commit の中身は workflow.config.json の verify へ、ひな形にない名前のフックは .githooks/ へ`);
   for (const path of kept) notes.push(`${path} はすでにあるので変えていない。書き方を合わせる: ${join(TEMPLATE, path)}`);
 
   for (const path of files) {
