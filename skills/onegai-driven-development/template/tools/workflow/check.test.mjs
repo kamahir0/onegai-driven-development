@@ -393,6 +393,18 @@ test("壊して落ちるのを見たテストだけを、守られていると�
   assert.match(pending(), /まだ見ていない/);
 });
 
+test("整形し直しただけなら、壊して確かめた印はそのまま使える", () => {
+  const entry = { file: "src/a.rs", from: "send(a, b)", to: "send(a)", test: "fires_once" };
+  write("openspec/changes/x/proposal.md", PROPOSAL);
+  write("src/a.rs", "// 経緯: x / テスト: fires_once\n");
+  write("openspec/changes/x/breaks.json", JSON.stringify([{ ...entry, confirmed: breakStamp(entry, "fn fires_once() { press(1, 2); }") }]));
+  write("tests/a.rs", "fn fires_once() {\n    press(\n        1,\n        2);\n}\n");
+  assert.deepEqual(checkTree(root), CLEAN);
+  // 空白のほかが変われば、見直しになる。
+  write("tests/a.rs", "fn fires_once() { press(1, 3); }\n");
+  assert.match(checkTree(root).pending.join("\n"), /まだ見ていない/);
+});
+
 test("前提を確かめる前に、作り始めない", () => {
   write("openspec/changes/x/proposal.md", unconfirmed);
   commitBase();
@@ -465,11 +477,27 @@ test("壊して確かめた印は、ほかのファイルの中身では変わ�
   write("tests/b.rs", "use y;\nfn other() {}\n");
   write("src/send.rs", withTests("holds", "more"));
   assert.deepEqual(checkTree(root), CLEAN);
-  // 前の版の印は、次のファイルの先頭までを含めていた。当時のままなら認める。
-  confirm("fn fires_once() {}\n\nuse y;");
-  assert.deepEqual(checkTree(root), CLEAN);
   write("tests/a.rs", "fn fires_once() { return; }\n");
   onlyProblem(/fires_once が落ちるのをまだ見ていない/);
+});
+
+test("前の版の印も、中身が当時のままなら認める", () => {
+  // 印は、それぞれの版の道具が実際に付けるものを写した。計算を変えても、この値は変えない。
+  const entry = { file: "src/a.rs", from: "send( a )", to: "", test: "fires_once" };
+  const old = "openspec/changes/archive/2026-01-02-add-pad";
+  const source = "fn fires_once() { press( 1 ); }\n";
+  write(`${old}/proposal.md`, PROPOSAL);
+  write("tests/b.rs", "use y;\nfn other() {}\n");
+  for (const [version, confirmed] of [
+    ["空白も数えていた版", "4ae07bd53176"],
+    ["全ファイルをつないでいた版", "5453703fcb38"],
+  ]) {
+    write("tests/a.rs", source);
+    write(`${old}/breaks.json`, JSON.stringify([{ ...entry, confirmed }]));
+    assert.deepEqual(checkTree(root), CLEAN, version);
+    write("tests/a.rs", source.replace("1", "2"));
+    onlyProblem(/fires_once が落ちるのをまだ見ていない/);
+  }
 });
 
 test("同じテストを名指しする箇所が2つあれば、壊し方も2つ要る", () => {
