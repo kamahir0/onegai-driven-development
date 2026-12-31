@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, extname, join, relative, resolve, sep } from "node:path";
+import { delimiter, extname, join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const REQUIRED_SECTIONS = ["お願いの原文", "解釈", "判断", "仮決め", "壊してはいけないこと"];
@@ -256,13 +256,6 @@ export function fingerprint(root, config) {
   }
   return hash.digest("hex");
 }
-
-/** npm run verify が全部通ったときの fingerprint を覚えておく場所。git のフォルダの中に置く。git の外では例外になる。 */
-export const verifiedPath = (root) =>
-  resolve(
-    root,
-    execFileSync("git", ["rev-parse", "--git-path", "workflow-verified"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(),
-  );
 
 /** この決まりができる前にしまった変更記録には、後から足した節がない。新しくしまうときは checkCommit が求める。 */
 const isOldRecord = (dir, proposal) => !isWorking(dir) && section(proposal, ASSUMPTIONS) === undefined;
