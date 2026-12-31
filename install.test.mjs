@@ -72,6 +72,17 @@ test("すでにある package.json と CLAUDE.md は残し、手で直すこと�
   assert.ok(scripts.verify);
 });
 
+test("前の版のひな形が入れた CLAUDE.md の古い案内は、直すまで伝える", () => {
+  install(root);
+  const ours = read("CLAUDE.md");
+  assert.doesNotMatch(ours, /3場面/);
+  write("CLAUDE.md", ours.replace("「AI が止まって聞く場面」だけ", "3場面だけ"));
+  commit();
+  assert.match(install(root).notes.join("\n"), /3場面/);
+  write("CLAUDE.md", ours);
+  assert.deepEqual(install(root).notes, []);
+});
+
 test("前の版のひな形が入れたコマンドは、今のものに置き換えて知らせる", () => {
   install(root);
   const ours = JSON.parse(read("package.json"));
