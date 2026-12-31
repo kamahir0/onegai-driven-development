@@ -99,8 +99,13 @@ export function install(target) {
   }
   writeFileSync(at("package.json"), `${JSON.stringify(merged, null, 2)}\n`);
 
-  if (!readFileSync(at("CLAUDE.md"), "utf8").includes("docs/workflow.md")) {
+  const guide = readFileSync(at("CLAUDE.md"), "utf8");
+  if (!guide.includes("docs/workflow.md")) {
     notes.unshift(`CLAUDE.md に進め方への案内がない。この内容を足す: ${join(TEMPLATE, "CLAUDE.md")}`);
+  }
+  // 前の版のひな形が入れた案内。CLAUDE.md は置き換えないので、残っていると本文と数が合わない。
+  if (guide.includes("`docs/workflow.md` の3場面だけ")) {
+    notes.push("CLAUDE.md の「`docs/workflow.md` の3場面だけ」を、「`docs/workflow.md` の「AI が止まって聞く場面」だけ」にする");
   }
   if (!/^schema:\s*onegai\s*$/m.test(readFileSync(at("openspec/config.yaml"), "utf8"))) {
     notes.push("openspec/config.yaml の schema が onegai ではない。「schema: onegai」にする");
